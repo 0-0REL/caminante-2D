@@ -1,12 +1,12 @@
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
-#include <ESP8266WebServer.h>
 #include <EEPROM.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266WiFi.h>
 
-const char* AP_SSID = "ESP01S_Dado";
-const char* AP_PASS = "12345678";
+const char *AP_SSID = "ESP01S_Dado";
+const char *AP_PASS = "12345678";
 const uint16_t TCP_PORT = 5000;
-const int PIN_LED = 2; // LED integrado (lógica invertida)
+const int PIN_LED = 2;
 
 struct Config {
   uint32_t magic;
@@ -16,7 +16,7 @@ struct Config {
   uint8_t velGiro;
 };
 
-const uint32_t CONFIG_MAGIC = 0xDA000002; // Nueva versión de estructura
+const uint32_t CONFIG_MAGIC = 0xDA000002;
 const uint32_t INTERVALO_MIN = 50;
 const uint32_t INTERVALO_MAX = 60000;
 
@@ -31,7 +31,6 @@ unsigned long ultimoEnvio = 0;
 uint32_t iteracionActual = 0;
 int ultimoDado = -1;
 
-// HTML mínimo sin estilos innecesarios
 const char HTML_PAGE[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="es">
@@ -95,10 +94,8 @@ void guardarEEPROM() {
 void cargarConfig() {
   EEPROM.begin(sizeof(Config));
   EEPROM.get(0, config);
-  if (config.magic != CONFIG_MAGIC ||
-      config.intervaloMs < INTERVALO_MIN ||
-      config.intervaloMs > INTERVALO_MAX ||
-      config.iteraciones < 1) {
+  if (config.magic != CONFIG_MAGIC || config.intervaloMs < INTERVALO_MIN ||
+      config.intervaloMs > INTERVALO_MAX || config.iteraciones < 1) {
     config.magic = CONFIG_MAGIC;
     config.intervaloMs = 500;
     config.iteraciones = 10;
@@ -112,7 +109,7 @@ void enviarParo() {
   corriendo = false;
   digitalWrite(PIN_LED, HIGH); // LED apagado
 
-  // Señal de paro al Arduino (Serial) y a Python (Wi-Fi)
+  // Señal de paro
   Serial.println("P");
   if (tcpClient && tcpClient.connected()) {
     tcpClient.println("P");
@@ -131,13 +128,10 @@ void iniciarCiclo() {
   Serial.println(config.velGiro);
   Serial.println("S");
 
-  // Fuerza que la primera tirada ocurra de inmediato
   ultimoEnvio = millis() - config.intervaloMs;
 }
 
-void handleRoot() {
-  webServer.send_P(200, "text/html", HTML_PAGE);
-}
+void handleRoot() { webServer.send_P(200, "text/html", HTML_PAGE); }
 
 void handleEstado() {
   String json = "{\"corriendo\":" + String(corriendo ? "true" : "false") +
@@ -177,14 +171,14 @@ void handleConfig() {
     long v = webServer.arg("va").toInt();
     config.velAvance = (uint8_t)constrain(v, 0, 255);
     Serial.print("A");
-    Serial.println(config.velAvance); // Actualiza al momento en el Arduino
+    Serial.println(config.velAvance); // Actualiza Arduino
     cambio = true;
   }
   if (webServer.hasArg("vg")) {
     long v = webServer.arg("vg").toInt();
     config.velGiro = (uint8_t)constrain(v, 0, 255);
     Serial.print("G");
-    Serial.println(config.velGiro); // Actualiza al momento en el Arduino
+    Serial.println(config.velGiro); // Actualiza Arduino
     cambio = true;
   }
 
@@ -221,14 +215,15 @@ void loop() {
   webServer.handleClient();
 
   if (tcpServer.hasClient()) {
-    if (tcpClient) tcpClient.stop();
+    if (tcpClient)
+      tcpClient.stop();
     tcpClient = tcpServer.accept();
   }
 
   if (corriendo && (millis() - ultimoEnvio >= config.intervaloMs)) {
     ultimoEnvio = millis();
 
-    // Si ya se completaron todas las iteraciones y pasó su tiempo de ejecución, detener
+    // Todas las iteraciones y pasó tiempo de ejecución, detener
     if (iteracionActual >= config.iteraciones) {
       enviarParo();
       return;
@@ -237,10 +232,10 @@ void loop() {
     ultimoDado = random(0, 4); // 0, 1, 2 o 3
     iteracionActual++;
 
-    // 1. Enviar resultado del dado al Arduino por Serial
+    // Enviar dado por Serial
     Serial.println(ultimoDado);
 
-    // 2. Enviar solo el resultado del dado por Wi-Fi
+    // Enviar dado por Wi-Fi
     if (tcpClient && tcpClient.connected()) {
       tcpClient.println(ultimoDado);
     }
