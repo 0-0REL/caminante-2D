@@ -1,1 +1,3 @@
 # Caminante 2D
+
+El problema del caminante...
