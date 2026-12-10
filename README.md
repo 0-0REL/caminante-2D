@@ -44,9 +44,6 @@ Consulta la [wiki del proyecto](https://github.com/0-0REL/caminante-2D/wiki) par
 
 ### Video de prueba
 
-<div align="center">
-  <video controls width="350">
-    <source src="assets/demo_1.mp4" type="video/mp4">
-    Tu navegador no puede reproducir este video.
-  </video>
-</div>
+https://github.com/user-attachments/assets/2b63c4fe-7002-46a6-bafc-291f0cee229d
+
+
